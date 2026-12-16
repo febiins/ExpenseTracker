@@ -63,4 +63,11 @@ public class ExpenseController {
     public BigDecimal getTotalExpenses() {
         return expenseService.getTotalExpenses();
     }
+
+    @GetMapping("/category/{category}")
+    public List<Expense> getExpensesByCategory(
+        @PathVariable String category) {
+
+        return expenseService.getExpensesByCategory(category);
+    }
 }
