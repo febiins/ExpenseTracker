@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker — Personal Finance Dashboard</title>
+
+    <!-- Modern Typography: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Application Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Lucide Icons & Chart.js (loaded with defer; app degrades gracefully if offline) -->
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+    <script src="js/script.js" defer></script>
+</head>
+<body>
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <div class="app-layout">
+        <!-- Dark Navy Sidebar -->
+        <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+            <div class="sidebar-header">
+                <a href="#dashboard" class="brand" data-nav="dashboard">
+                    <span class="brand-icon" aria-hidden="true">
+                        <i data-lucide="wallet"></i>
+                    </span>
+                    <span class="brand-text">
+                        <span class="brand-name">Expense Tracker</span>
+                        <span class="brand-subtitle">Personal Finance</span>
+                    </span>
+                </a>
+                <button id="sidebarCloseBtn" class="icon-btn sidebar-close-btn" type="button" aria-label="Close navigation menu">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <span class="nav-section-label">Menu</span>
+                <ul class="nav-list">
+                    <li>
+                        <button type="button" class="nav-item active" data-view="dashboard">
+                            <i data-lucide="layout-dashboard" aria-hidden="true"></i>
+                            <span>Dashboard</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="nav-item" data-view="transactions">
+                            <i data-lucide="receipt" aria-hidden="true"></i>
+                            <span>Transactions</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="nav-item" data-action="open-add-modal">
+                            <i data-lucide="plus-circle" aria-hidden="true"></i>
+                            <span>Add Expense</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="nav-item" data-view="analytics">
+                            <i data-lucide="pie-chart" aria-hidden="true"></i>
+                            <span>Analytics</span>
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-status">
+                    <span class="status-dot" id="apiStatusDot" aria-hidden="true"></span>
+                    <span id="apiStatusText">Connected to API</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="main-wrapper">
+            <!-- Top Navigation Bar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="mobileMenuBtn" class="icon-btn mobile-menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <div class="topbar-title-group">
+                        <h1 id="pageTitle" class="page-title">Dashboard</h1>
+                        <p id="currentDate" class="current-date"></p>
+                    </div>
+                </div>
+                <div class="topbar-actions">
+                    <button id="refreshBtn" class="btn btn-secondary" type="button" title="Refresh expenses">
+                        <i data-lucide="refresh-cw" aria-hidden="true"></i>
+                        <span class="btn-label-desktop">Refresh</span>
+                    </button>
+                    <button id="topAddExpenseBtn" class="btn btn-primary" type="button">
+                        <i data-lucide="plus" aria-hidden="true"></i>
+                        <span>Add Expense</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="main-content">
+                <!-- Global Loading Indicator -->
+                <div id="loadingBar" class="loading-bar hidden" role="status" aria-live="polite">
+                    <div class="loading-bar-progress"></div>
+                </div>
+
+                <!-- Summary Cards Section (visible on Dashboard) -->
+                <section id="summarySection" class="summary-section" aria-label="Expense Summary">
+                    <div class="summary-grid">
+                        <article class="summary-card">
+                            <div class="summary-card-header">
+                                <span class="summary-label">Total Expenses</span>
+                                <span class="summary-icon summary-icon-emerald" aria-hidden="true">
+                                    <i data-lucide="indian-rupee"></i>
+                                </span>
+                            </div>
+                            <p id="totalExpensesValue" class="summary-value">₹0.00</p>
+                            <p class="summary-meta">All-time recorded spending</p>
+                        </article>
+
+                        <article class="summary-card">
+                            <div class="summary-card-header">
+                                <span class="summary-label">Total Transactions</span>
+                                <span class="summary-icon summary-icon-slate" aria-hidden="true">
+                                    <i data-lucide="list-ordered"></i>
+                                </span>
+                            </div>
+                            <p id="totalTransactionsValue" class="summary-value">0</p>
+                            <p class="summary-meta">Total expense entries</p>
+                        </article>
+
+                        <article class="summary-card">
+                            <div class="summary-card-header">
+                                <span class="summary-label">Current Month Expenses</span>
+                                <span class="summary-icon summary-icon-blue" aria-hidden="true">
+                                    <i data-lucide="calendar"></i>
+                                </span>
+                            </div>
+                            <p id="currentMonthValue" class="summary-value">₹0.00</p>
+                            <p id="currentMonthLabel" class="summary-meta">This month</p>
+                        </article>
+
+                        <article class="summary-card">
+                            <div class="summary-card-header">
+                                <span class="summary-label">Highest Spending Category</span>
+                                <span class="summary-icon summary-icon-amber" aria-hidden="true">
+                                    <i data-lucide="trending-up"></i>
+                                </span>
+                            </div>
+                            <p id="highestCategoryName" class="summary-value summary-value-text">—</p>
+                            <p id="highestCategoryAmount" class="summary-meta">No expenses yet</p>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- Analytics Section (visible on Dashboard & Analytics) -->
+                <section id="analyticsSection" class="analytics-section" aria-label="Expense Analytics">
+                    <div class="section-header">
+                        <div>
+                            <h2 class="section-title">Expense Analytics</h2>
+                            <p class="section-subtitle">Visual breakdown of your spending habits</p>
+                        </div>
+                    </div>
+
+                    <div class="analytics-grid">
+                        <!-- Category-wise Spending Doughnut Chart -->
+                        <article class="card chart-card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Category-wise Spending</h3>
+                                    <p class="card-subtitle">Distribution across categories</p>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div id="categoryChartContainer" class="chart-wrapper">
+                                    <canvas id="categoryChart" aria-label="Category-wise spending doughnut chart"></canvas>
+                                </div>
+                                <div id="categoryChartEmpty" class="empty-state compact hidden">
+                                    <i data-lucide="pie-chart" aria-hidden="true"></i>
+                                    <p>Add expenses to see category distribution.</p>
+                                </div>
+                                <ul id="categoryBreakdownList" class="category-breakdown-list"></ul>
+                            </div>
+                        </article>
+
+                        <!-- Monthly Spending Bar Chart -->
+                        <article class="card chart-card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Monthly Spending</h3>
+                                    <p class="card-subtitle">Total expenditure by month</p>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div id="monthlyChartContainer" class="chart-wrapper chart-wrapper-bar">
+                                    <canvas id="monthlyChart" aria-label="Monthly spending bar chart"></canvas>
+                                </div>
+                                <div id="monthlyChartEmpty" class="empty-state compact hidden">
+                                    <i data-lucide="bar-chart-2" aria-hidden="true"></i>
+                                    <p>Add expenses to see monthly spending trends.</p>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- Transactions Section (visible on Dashboard & Transactions) -->
+                <section id="transactionsSection" class="transactions-section" aria-label="Transactions">
+                    <article class="card">
+                        <div class="card-header transactions-header">
+                            <div>
+                                <h2 class="section-title">Transactions</h2>
+                                <p id="transactionsCountText" class="section-subtitle">Showing 0 expenses</p>
+                            </div>
+                        </div>
+
+                        <!-- Search, Filter & Sort Toolbar -->
+                        <div class="filter-toolbar">
+                            <div class="search-box">
+                                <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+                                <input
+                                    type="search"
+                                    id="searchInput"
+                                    class="form-control search-input"
+                                    placeholder="Search by expense title..."
+                                    aria-label="Search expenses by title"
+                                >
+                            </div>
+
+                            <div class="filter-controls">
+                                <select id="categoryFilter" class="form-control" aria-label="Filter by category">
+                                    <option value="ALL">All Categories</option>
+                                    <option value="Food">Food</option>
+                                    <option value="Travel">Travel</option>
+                                    <option value="Shopping">Shopping</option>
+                                    <option value="Education">Education</option>
+                                    <option value="Health">Health</option>
+                                    <option value="Entertainment">Entertainment</option>
+                                    <option value="Bills">Bills</option>
+                                    <option value="Other">Other</option>
+                                </select>
+
+                                <select id="sortSelect" class="form-control" aria-label="Sort expenses">
+                                    <option value="date-desc">Newest First</option>
+                                    <option value="date-asc">Oldest First</option>
+                                    <option value="amount-desc">Highest Amount</option>
+                                    <option value="amount-asc">Lowest Amount</option>
+                                </select>
+
+                                <button id="clearFiltersBtn" class="btn btn-ghost" type="button">
+                                    <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                                    <span>Clear</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Responsive Transactions Table -->
+                        <div class="table-responsive">
+                            <table class="expense-table" id="expenseTable">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Expense Title</th>
+                                        <th scope="col">Category</th>
+                                        <th scope="col" class="text-right">Amount</th>
+                                        <th scope="col">Date</th>
+                                        <th scope="col">Description</th>
+                                        <th scope="col" class="text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expenseTableBody">
+                                    <!-- Rows rendered safely via DOM API in script.js -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Table Empty State -->
+                        <div id="tableEmptyState" class="empty-state hidden">
+                            <div class="empty-state-icon" aria-hidden="true">
+                                <i data-lucide="inbox"></i>
+                            </div>
+                            <h3 id="emptyStateTitle" class="empty-state-title">No expenses recorded yet</h3>
+                            <p id="emptyStateMessage" class="empty-state-message">
+                                Start tracking your personal finances by adding your first expense.
+                            </p>
+                            <button id="emptyAddBtn" class="btn btn-primary" type="button">
+                                <i data-lucide="plus" aria-hidden="true"></i>
+                                <span>Add Expense</span>
+                            </button>
+                        </div>
+                    </article>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Add / Edit Expense Modal -->
+    <div id="expenseModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 id="expenseModalTitle" class="modal-title">Add Expense</h2>
+                <button id="closeExpenseModalBtn" class="icon-btn" type="button" aria-label="Close modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <form id="expenseForm" novalidate>
+                <div class="modal-body">
+                    <input type="hidden" id="expenseId">
+
+                    <div class="form-group">
+                        <label for="expenseTitle" class="form-label">Expense Title <span class="required">*</span></label>
+                        <input
+                            type="text"
+                            id="expenseTitle"
+                            class="form-control"
+                            placeholder="e.g., Lunch at canteen"
+                            maxlength="120"
+                            required
+                        >
+                        <span id="titleError" class="field-error" role="alert"></span>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="expenseAmount" class="form-label">Amount (₹) <span class="required">*</span></label>
+                            <input
+                                type="number"
+                                id="expenseAmount"
+                                class="form-control"
+                                placeholder="0.00"
+                                step="0.01"
+                                min="0.01"
+                                required
+                            >
+                            <span id="amountError" class="field-error" role="alert"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="expenseCategory" class="form-label">Category <span class="required">*</span></label>
+                            <select id="expenseCategory" class="form-control" required>
+                                <option value="">Select category</option>
+                                <option value="Food">Food</option>
+                                <option value="Travel">Travel</option>
+                                <option value="Shopping">Shopping</option>
+                                <option value="Education">Education</option>
+                                <option value="Health">Health</option>
+                                <option value="Entertainment">Entertainment</option>
+                                <option value="Bills">Bills</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <span id="categoryError" class="field-error" role="alert"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="expenseDate" class="form-label">Date <span class="required">*</span></label>
+                        <input type="date" id="expenseDate" class="form-control" required>
+                        <span id="dateError" class="field-error" role="alert"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="expenseDescription" class="form-label">Description</label>
+                        <textarea
+                            id="expenseDescription"
+                            class="form-control"
+                            rows="3"
+                            placeholder="Optional notes about this expense..."
+                            maxlength="255"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button id="cancelExpenseModalBtn" class="btn btn-secondary" type="button">Cancel</button>
+                    <button id="submitExpenseBtn" class="btn btn-primary" type="submit">
+                        <span id="submitBtnSpinner" class="spinner hidden" aria-hidden="true"></span>
+                        <span id="submitBtnText">Save Expense</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="modal-dialog modal-dialog-sm">
+            <div class="modal-header">
+                <div class="delete-header-title">
+                    <span class="delete-warning-icon" aria-hidden="true">
+                        <i data-lucide="alert-triangle"></i>
+                    </span>
+                    <h2 id="deleteModalTitle" class="modal-title">Delete Expense</h2>
+                </div>
+                <button id="closeDeleteModalBtn" class="icon-btn" type="button" aria-label="Close confirmation dialog">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="delete-confirm-text">
+                    Are you sure you want to delete <strong id="deleteExpenseTitle"></strong>? This action cannot be undone.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button id="cancelDeleteBtn" class="btn btn-secondary" type="button">Cancel</button>
+                <button id="confirmDeleteBtn" class="btn btn-danger" type="button">
+                    <span id="deleteBtnSpinner" class="spinner hidden" aria-hidden="true"></span>
+                    <span id="deleteBtnText">Delete</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
